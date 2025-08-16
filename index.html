@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Game Bắn Gà – HTML/CSS/JS</title>
+    <style>
+        :root {
+            --bg: #0b1020;
+            --panel: #121a34;
+            --accent: #4ade80;
+            --danger: #ef4444;
+            --text: #e5e7eb;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            display: grid;
+            place-items: center;
+            background: radial-gradient(1200px 600px at 50% -200px, #1b2450 0%, var(--bg) 60%);
+            color: var(--text);
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        .wrap {
+            width: min(95vw, 980px);
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            font-size: clamp(18px, 4vw, 28px);
+            margin: 0;
+            letter-spacing: .5px;
+        }
+
+        .hud {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02));
+            padding: 8px 12px;
+            border: 1px solid rgba(255, 255, 255, .08);
+            border-radius: 14px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .05);
+        }
+
+        .pill {
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .06);
+            border: 1px solid rgba(255, 255, 255, .08);
+        }
+
+        .btn {
+            cursor: pointer;
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, .12);
+            background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .05));
+            color: var(--text);
+            transition: transform .08s ease, filter .2s ease;
+        }
+
+        .btn:hover {
+            filter: brightness(1.1);
+        }
+
+        .btn:active {
+            transform: translateY(1px) scale(.99);
+        }
+
+        .btn.primary {
+            background: linear-gradient(180deg, rgba(74, 222, 128, .9), rgba(74, 222, 128, .7));
+            color: #0b1020;
+            border-color: #36b36a;
+            font-weight: 700;
+        }
+
+        .btn.danger {
+            background: linear-gradient(180deg, rgba(239, 68, 68, .9), rgba(239, 68, 68, .7));
+            color: #0b1020;
+            border-color: #b02929;
+            font-weight: 700;
+        }
+
+        .board {
+            position: relative;
+            border-radius: 18px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, .12);
+            background: #020617;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, .45), inset 0 0 120px rgba(74, 222, 128, .05);
+        }
+
+        canvas {
+            display: block;
+            width: min(95vw, 980px);
+            height: auto;
+            aspect-ratio: 4 / 3;
+            background: radial-gradient(circle at 50% -30%, #0f1b3d 0%, #030712 55%);
+            image-rendering: pixelated;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            pointer-events: none;
+        }
+
+        .panel {
+            pointer-events: auto;
+            background: rgba(18, 26, 52, .9);
+            border: 1px solid rgba(255, 255, 255, .12);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            max-width: min(92%, 520px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .05);
+            backdrop-filter: blur(6px);
+        }
+
+        .panel h2 {
+            margin: .2rem 0 .75rem;
+            font-size: clamp(18px, 3.5vw, 26px);
+        }
+
+        .panel p {
+            margin: .4rem 0;
+            opacity: .9;
+        }
+
+        .kb {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+        }
+
+        .touch {
+            position: absolute;
+            inset-inline: 0;
+            bottom: 10px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            pointer-events: none;
+        }
+
+        .touch .btn {
+            pointer-events: auto;
+            min-width: 64px;
+        }
+
+        .credit {
+            margin-top: 8px;
+            opacity: .7;
+            font-size: 12px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <header>
+            <h1>Tiêu diệt KhaDoanh</h1>
+            <div class="hud">
+                <span class="pill" id="score">Điểm: 0</span>
+                <span class="pill" id="lives">Mạng: 3</span>
+                <span class="pill" id="wave">Màn: 1</span>
+                <button id="btnPause" class="btn">⏸️ Tạm dừng</button>
+                <button id="btnRestart" class="btn danger">🔁 Chơi lại</button>
+            </div>
+        </header>
+
+        <div class="board">
+            <canvas id="game" width="960" height="720"></canvas>
+
+            <!-- Start / Pause / Gameover overlays -->
+            <div class="overlay" id="overlay">
+                <div class="panel" id="panelStart">
+                    <h2>Tieu diet Kha Doanh</h2>
+                    <p>Di chuyển: <span class="kb">← →</span> hoặc <span class="kb">A D</span></p>
+                    <p>Bắn: <span class="kb">Space</span> • Tạm dừng: <span class="kb">P</span></p>
+                    <button class="btn primary" id="btnStart">Bắt đầu</button>
+                    <div class="credit">skill KhaDoanh</div>
+                </div>
+            </div>
+
+            <!-- Simple on-screen controls for mobile -->
+            <div class="touch" id="touchCtl" hidden>
+                <button class="btn" data-act="left">←</button>
+                <button class="btn" data-act="shoot">●</button>
+                <button class="btn" data-act="right">→</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            const canvas = document.getElementById('game');
+            const ctx = canvas.getContext('2d');
+
+            // ======= Sprite Images =======
+            // Thay link/sprite khác nếu bạn muốn. Mặc định dùng SVG inline để chạy ngay.
+            const chickenImg = new Image();
+            chickenImg.src = 'khadoanh.png';
+            //             <svg xmlns="http://www.w3.org/2000/svg" width="92" height="72" viewBox="0 0 92 72">\
+            //                 <defs>\
+            //                     <radialGradient id="g" cx="50%" cy="45%" r="60%">\
+            //                         <stop offset="0%" stop-color="#fff3c4" />\
+            //                         <stop offset="100%" stop-color="#fcd34d" />\
+            //                     </radialGradient>\
+            //                 </defs>\
+            //                 <rect width="100%" height="100%" fill="none" />\
+            //   <!-- body -->\
+            //                 <ellipse cx="38" cy="40" rx="26" ry="20" fill="url(#g)" stroke="#78350f" stroke-width="3" />\
+            //                 <!-- wing -->\
+            //                 <ellipse cx="28" cy="42" rx="12" ry="8" fill="#fde68a" />\
+            //                 <!-- head -->\
+            //                 <circle cx="60" cy="26" r="12" fill="#fff7d6" stroke="#78350f" stroke-width="3" />\
+            //                 <!-- beak -->\
+            //                 <polygon points="70,28 84,32 70,36" fill="#f59e0b" />\
+            //                 <!-- eye -->\
+            //                 <circle cx="62" cy="24" r="3" fill="#111827" />\
+            //                 <!-- comb -->\
+            //                 <path d="M52 14 C56 6,60 6,64 14 C68 6,72 6,76 14 C72 18,56 18,52 14 Z" fill="#ef4444" />\
+            //                 <!-- feet -->\
+            //                 <line x1="34" y1="58" x2="34" y2="68" stroke="#b45309" stroke-width="3" />\
+            //                 <line x1="44" y1="58" x2="44" y2="68" stroke="#b45309" stroke-width="3" />\
+            //             </svg>';
+            // Nếu muốn dùng ảnh PNG/WebP của bạn: chickenImg.src = 'chicken.png';
+            ctx.imageSmoothingEnabled = true;
+
+            const W = canvas.width, H = canvas.height;
+
+            // ======= Game State =======
+            let state = 'menu'; // 'menu' | 'play' | 'pause' | 'gameover' | 'win'
+            let score = 0, lives = 3, wave = 1;
+
+            const ui = {
+                score: document.getElementById('score'),
+                lives: document.getElementById('lives'),
+                wave: document.getElementById('wave'),
+                overlay: document.getElementById('overlay'),
+                panelStart: document.getElementById('panelStart'),
+                btnStart: document.getElementById('btnStart'),
+                btnPause: document.getElementById('btnPause'),
+                btnRestart: document.getElementById('btnRestart'),
+                touch: document.getElementById('touchCtl')
+            };
+
+            function updateHUD() {
+                ui.score.textContent = `Điểm: ${score}`;
+                ui.lives.textContent = `Mạng: ${lives}`;
+                ui.wave.textContent = `Màn: ${wave}`;
+            }
+
+            function showOverlay(innerHTML) {
+                ui.overlay.innerHTML = `<div class="panel">${innerHTML}</div>`;
+                ui.overlay.style.display = 'grid';
+            }
+
+            function hideOverlay() { ui.overlay.style.display = 'none'; ui.overlay.innerHTML = ''; }
+
+            // ======= Helpers =======
+            const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+            const rand = (a, b) => Math.random() * (b - a) + a;
+
+            function rectsOverlap(a, b) {
+                return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+            }
+
+            // ======= Entities =======
+            class Player {
+                constructor() {
+                    this.w = 56; this.h = 28;
+                    this.x = (W - this.w) / 2; this.y = H - 80;
+                    this.speed = 420; this.cool = 0; this.coolMax = 0.25; // seconds
+                }
+                draw() {
+                    // ship body
+                    ctx.save(); ctx.translate(this.x + this.w / 2, this.y + this.h / 2);
+                    // engine glow
+                    const g = ctx.createRadialGradient(0, 14, 2, 0, 18, 24);
+                    g.addColorStop(0, 'rgba(74,222,128,.9)'); g.addColorStop(1, 'rgba(74,222,128,0)');
+                    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 18, 24, 0, Math.PI * 2); ctx.fill();
+                    // ship
+                    ctx.fillStyle = '#9ae6b4'; ctx.strokeStyle = '#052e16'; ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.moveTo(-this.w / 2, this.h / 2); ctx.lineTo(0, -this.h / 2 - 6); ctx.lineTo(this.w / 2, this.h / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+                    // cockpit
+                    ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.arc(0, -4, 6, 0, Math.PI * 2); ctx.fill();
+                    ctx.restore();
+                }
+                update(dt, input) {
+                    if (input.left) this.x -= this.speed * dt;
+                    if (input.right) this.x += this.speed * dt;
+                    this.x = clamp(this.x, 8, W - this.w - 8);
+                    this.cool = Math.max(0, this.cool - dt);
+                }
+                tryShoot() {
+                    if (this.cool <= 0) {
+                        bullets.push(new Bullet(this.x + this.w / 2 - 3, this.y - 10, -640, 'ally'));
+                        this.cool = this.coolMax;
+                    }
+                }
+                hit() { lives--; screenshake = 8; if (lives <= 0) endGame(false); }
+            }
+
+            class Bullet {
+                constructor(x, y, vy, side) { this.x = x; this.y = y; this.vy = vy; this.w = 6; this.h = 14; this.side = side; this.dead = false; }
+                update(dt) { this.y += this.vy * dt; if (this.y < -40 || this.y > H + 40) this.dead = true; }
+                draw() {
+                    ctx.save(); ctx.fillStyle = this.side === 'ally' ? '#a7f3d0' : '#fb7185';
+                    ctx.fillRect(this.x, this.y, this.w, this.h);
+                    ctx.restore();
+                }
+            }
+
+            class Chicken {
+                constructor(x, y) { this.x = x; this.y = y; this.w = 46; this.h = 36; this.baseX = x; this.baseY = y; this.dead = false; this.t = rand(0, Math.PI * 2); }
+                update(dt) {
+                    this.t += dt; // wobble
+                    this.y = this.baseY + Math.sin(this.t * 2) * 4;
+                }
+                draw() {
+                    // Vẽ bằng hình ảnh (sprite). Nếu ảnh chưa load, vẽ tạm hình chữ nhật vàng.
+                    if (chickenImg && chickenImg.complete) {
+                        ctx.drawImage(chickenImg, this.x, this.y, this.w, this.h);
+                    } else {
+                        ctx.fillStyle = '#fde68a';
+                        ctx.fillRect(this.x, this.y, this.w, this.h);
+                    }
+                }
+                shoot() {
+                    eggs.push(new Bullet(this.x + this.w / 2 - 3, this.y + this.h, 320, 'enemy'));
+                }
+            }
+
+            // ======= Level / Formation =======
+            let player, bullets = [], eggs = [], chickens = [], dir = 1, fleetSpeed = 40, fleetYStep = 24, fleetBounds = { left: 0, right: 0 }, screenshake = 0;
+
+            function spawnWave(nCols = 8, nRows = 4) {
+                chickens.length = 0; bullets.length = 0; eggs.length = 0; dir = 1; fleetSpeed = 40 + wave * 8;
+                const marginX = 70, marginY = 60, gapX = 80, gapY = 70;
+                for (let r = 0; r < nRows; r++) {
+                    for (let c = 0; c < nCols; c++) {
+                        const x = marginX + c * gapX; const y = marginY + r * gapY;
+                        chickens.push(new Chicken(x, y));
+                    }
+                }
+                updateFleetBounds();
+            }
+
+            function updateFleetBounds() {
+                if (chickens.length === 0) { fleetBounds.left = 100; fleetBounds.right = W - 100; return; }
+                fleetBounds.left = Math.min(...chickens.map(ch => ch.x));
+                const maxRight = Math.max(...chickens.map(ch => ch.x + ch.w));
+                fleetBounds.right = maxRight;
+            }
+
+            function stepFleet(dt) {
+                const dx = dir * fleetSpeed * dt;
+                chickens.forEach(ch => { ch.x += dx; ch.baseX += dx; ch.update(dt); });
+                updateFleetBounds();
+                if (fleetBounds.left < 10) { dir = 1; chickens.forEach(ch => { ch.baseY += fleetYStep; }); }
+                else if (fleetBounds.right > W - 10) { dir = -1; chickens.forEach(ch => { ch.baseY += fleetYStep; }); }
+            }
+
+            function randomEnemyFire(dt) {
+                // chance scales with remaining chickens
+                const rate = clamp(0.9 - chickens.length * 0.02, 0.05, 0.9);
+                if (Math.random() < rate * dt && chickens.length > 0) {
+                    const ch = chickens[(Math.random() * chickens.length) | 0];
+                    ch.shoot();
+                }
+            }
+
+            // ======= Input =======
+            const input = { left: false, right: false, shoot: false };
+            const keys = { ArrowLeft: 'left', ArrowRight: 'right', a: 'left', d: 'right', A: 'left', D: 'right', ' ': 'shoot', Space: 'shoot', p: 'pause', P: 'pause' };
+            addEventListener('keydown', e => {
+                const k = keys[e.key]; if (!k) return; if (k === 'pause') { togglePause(); return; }
+                if (k === 'shoot') { player?.tryShoot(); }
+                else input[k] = true;
+            });
+            addEventListener('keyup', e => { const k = keys[e.key]; if (!k) return; if (k !== 'shoot') input[k] = false; });
+
+            // Touch controls (mobile)
+            function detectTouch() { return matchMedia('(pointer: coarse)').matches; }
+            function setupTouch() {
+                if (detectTouch()) {
+                    ui.touch.hidden = false;
+                    ui.touch.querySelectorAll('.btn').forEach(btn => {
+                        btn.addEventListener('touchstart', ev => { const act = btn.dataset.act; if (act === 'left') input.left = true; if (act === 'right') input.right = true; if (act === 'shoot') player?.tryShoot(); });
+                        btn.addEventListener('touchend', ev => { const act = btn.dataset.act; if (act === 'left') input.left = false; if (act === 'right') input.right = false; });
+                    });
+                }
+            }
+
+            // ======= Game Flow =======
+            function startGame() {
+                state = 'play'; score = 0; lives = 3; wave = 1; player = new Player(); spawnWave(); updateHUD(); hideOverlay();
+            }
+            function endGame(win) {
+                state = win ? 'win' : 'gameover';
+                showOverlay(`
+        <h2>${win ? '🎉 Thắng lợi!' : '💥 Thua rồi!'}</h2>
+        <p>Điểm số: <b>${score}</b></p>
+        <div style="margin-top:10px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+          <button class="btn primary" onclick="location.reload()">Chơi mới</button>
+          <button class="btn" onclick="window.__resumeFromOverlay && window.__resumeFromOverlay()">Tiếp tục xem</button>
+        </div>
+      `);
+            }
+            function togglePause() {
+                if (state === 'play') { state = 'pause'; showOverlay('<h2>⏸️ Tạm dừng</h2><p>Nhấn <span class="kb">P</span> để tiếp tục</p>'); }
+                else if (state === 'pause') { state = 'play'; hideOverlay(); }
+            }
+
+            ui.btnStart.addEventListener('click', startGame);
+            ui.btnPause.addEventListener('click', togglePause);
+            ui.btnRestart.addEventListener('click', () => location.reload());
+
+            // ======= Main Loop =======
+            let last = performance.now();
+            function loop(t) {
+                const dt = Math.min(0.033, (t - last) / 1000); last = t;
+
+                // update
+                if (state === 'play') {
+                    player.update(dt, input);
+                    bullets.forEach(b => b.update(dt));
+                    eggs.forEach(e => e.update(dt));
+                    bullets = bullets.filter(b => !b.dead);
+                    eggs = eggs.filter(b => !b.dead);
+
+                    stepFleet(dt);
+                    randomEnemyFire(dt);
+
+                    // collisions: ally bullets vs chickens
+                    for (const b of bullets) {
+                        if (b.side !== 'ally') continue;
+                        for (const ch of chickens) {
+                            if (ch.dead) continue;
+                            if (rectsOverlap(b, ch)) {
+                                ch.dead = true; b.dead = true; score += 10; screenshake = 6; break;
+                            }
+                        }
+                    }
+                    chickens = chickens.filter(ch => !ch.dead);
+
+                    // collisions: eggs vs player
+                    for (const e of eggs) {
+                        if (rectsOverlap(e, player)) {
+                            e.dead = true; player.hit(); break;
+                        }
+                    }
+
+                    // lose if chickens reach bottom
+                    for (const ch of chickens) { if (ch.y + ch.h >= player.y - 6) { lives = 0; player.hit(); break; } }
+
+                    // next wave
+                    if (chickens.length === 0) {
+                        wave++; score += 50; updateHUD();
+                        if (wave > 5) { endGame(true); }
+                        else { spawnWave(Math.max(6, 8 + (wave - 1)), Math.min(5, 3 + (wave > 2 ? 1 : 0))); }
+                    }
+
+                    updateHUD();
+                }
+
+                // draw
+                // camera screenshake
+                const sx = (screenshake > 0 ? rand(-screenshake, screenshake) : 0);
+                const sy = (screenshake > 0 ? rand(-screenshake, screenshake) : 0);
+                if (screenshake > 0) screenshake = Math.max(0, screenshake - 0.6);
+
+                ctx.save();
+                ctx.clearRect(0, 0, W, H);
+                ctx.translate(sx, sy);
+
+                // starfield background
+                drawStars(t);
+
+                // ground horizon
+                drawHorizon();
+
+                if (player) player.draw();
+                chickens.forEach(ch => ch.draw());
+                bullets.forEach(b => b.draw());
+                eggs.forEach(e => e.draw());
+
+                ctx.restore();
+
+                requestAnimationFrame(loop);
+            }
+
+            // Background art
+            const stars = Array.from({ length: 160 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: Math.random() * 2 + 0.5, sp: rand(10, 40) }));
+            function drawStars(t) {
+                ctx.save();
+                for (const st of stars) {
+                    st.y += st.sp * 0.016; if (st.y > H) { st.y = -4; st.x = Math.random() * W; }
+                    ctx.globalAlpha = st.s / 3; ctx.fillStyle = '#93c5fd';
+                    ctx.fillRect(st.x, st.y, st.s, st.s);
+                }
+                ctx.restore();
+            }
+            function drawHorizon() {
+                const g = ctx.createLinearGradient(0, H - 160, 0, H);
+                g.addColorStop(0, 'rgba(74,222,128,.0)'); g.addColorStop(1, 'rgba(74,222,128,.08)');
+                ctx.fillStyle = g; ctx.fillRect(0, H - 160, W, 160);
+            }
+
+            // Expose resume button action used in overlay
+            window.__resumeFromOverlay = () => { hideOverlay(); if (state !== 'play') state = 'play'; };
+
+            // start loop
+            setupTouch();
+            requestAnimationFrame(loop);
+        })();
+    </script>
+</body>
+
+</html>
